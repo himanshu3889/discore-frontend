@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { ReactNode, useEffect, useState } from "react";
 import {
   Check,
   Gavel,
@@ -36,9 +36,11 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { UserAvatar } from "@/components/user-avatar";
 import { useModal } from "@/hooks/use-modal-store";
-import { ServerWithMembersWithProfiles } from "@/types";
+import { getServerMembersWithProfile } from "@/services/server/server";
+import { useMemberStore } from "@/stores/memberStore";
+import { useUserStore } from "@/stores/userStore";
 
-const roleIconMap = {
+const roleIconMap: Record<string, ReactNode> = {
   GUEST: null,
   MODERATOR: <ShieldCheck className="h-4 w-4 ml-2 text-indigo-500" />,
   ADMIN: <ShieldAlert className="h-4 w-4 ml-2 text-rose-500" />
@@ -50,7 +52,29 @@ export function MembersModal() {
   const router = useRouter();
 
   const isModalOpen = isOpen && type === "members";
-  const { server } = data as { server: ServerWithMembersWithProfiles };
+  
+  const server = data?.server as IServer | undefined;
+
+  const { setMembers, members } = useMemberStore(({ setMembers, members }) => ({ setMembers, members: members[server?.id || ""] || []  }));
+  const {addUser, users} = useUserStore(({addUser, users})=> ({addUser, users}))
+
+  async function fetchServerMembers() {
+    if (!isModalOpen || !server){
+      return
+    }
+    const {members} = await getServerMembersWithProfile(server.id)
+        setMembers(server.id, members)
+        // Update the user
+        members.forEach((member)=> {
+          addUser(member.user)
+        })
+  }
+
+  useEffect(()=> {
+    fetchServerMembers()
+  }, [isModalOpen, server?.id])
+
+    if (!isModalOpen || !server) return null;
 
   const onKick = async (memberId: string) => {
     try {
@@ -72,7 +96,7 @@ export function MembersModal() {
     }
   };
 
-  const onRoleChange = async (memberId: string, role: MemberRole) => {
+  const onRoleChange = async (memberId: string, role: IMemberRole) => {
     try {
       setLoadingId(memberId);
 
@@ -100,21 +124,22 @@ export function MembersModal() {
             Manage Members
           </DialogTitle>
           <DialogDescription className="text-center text-zinc-500">
-            {server?.members?.length} Members
+            {members?.length} Members
           </DialogDescription>
         </DialogHeader>
         <ScrollArea className="mt-8 max-h-[420px] pr-6">
-          {server?.members?.map((member:Member) => (
+          {members?.map((member) => (
             <div key={member.id} className="flex items-center gap-x-2 mb-6">
-              <UserAvatar src={member.profile?.imageUrl} />
+              <UserAvatar src={users[member.userID]?.imageUrl} />
               <div className="flex flex-col gap-y-1">
                 <div className="text-xs font-semibold flex items-center">
-                  {member.profile?.name}
+                  {users[member.userID]?.name}
                   {roleIconMap[member.role]}
                 </div>
-                <p className="text-xs text-zinc-500">{member.profile?.email}</p>
+                <p className="text-xs text-zinc-500">{users[member.userID]?.email}</p>
               </div>
-              {server.profileId !== member.profileId &&
+              {/* FIXME: based current user state in the server*/}
+              {server.createdAt !== member.userID &&
                 loadingId !== member.id && (
                   <div className="ml-auto">
                     <DropdownMenu>

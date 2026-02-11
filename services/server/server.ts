@@ -35,3 +35,20 @@ export async function getUserJoinedServers(): Promise<{servers: IServer[]}> {
   return response.data;
 }
 
+
+export async function getServerMembersWithProfile(serverID: string): Promise<{members: IMemberUser[]}> {
+  const response = await axiosClientApi.get(
+    `${SERVER_URL}/core/api/servers/${serverID}/members`
+  );
+  
+  return response.data;
+}
+
+
+export async function getUserServerWithChannels(serverID:string): Promise<{server: IServer, member: IMember, channels: IChannel[]}> {
+  const response = await axiosClientApi.get(
+    `${SERVER_URL}/core/api/servers/${serverID}/user/channels`
+  );
+  
+  return response.data;
+}

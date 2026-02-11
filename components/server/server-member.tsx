@@ -5,13 +5,16 @@ import { useParams, useRouter } from "next/navigation";
 
 import { cn } from "@/lib/utils";
 import { UserAvatar } from "@/components/user-avatar";
+import { DEFAULT_AVATAR_URL } from "@/lib/constants";
+import { useUserStore } from "@/stores/userStore";
+import { ReactNode } from "react";
 
 interface ServerMemberProps {
-  member: IMemberProfile;
+  member: IMember;
   server: IServer;
 }
 
-const roleIconMap = {
+const roleIconMap:Record<string, ReactNode> = {
   ["GUEST"]: null,
   ["MODERATOR"]: (
     <ShieldCheck className="h-4 w-4 ml-2 text-indigo-500" />
@@ -24,11 +27,14 @@ const roleIconMap = {
 export const ServerMember = ({ member, server }: ServerMemberProps) => {
   const params = useParams();
   const router = useRouter();
+  const {user} = useUserStore(({users})=> ({
+    user: users[member.userID]
+  }))
 
   const icon = roleIconMap[member.role];
 
   const onClick = () =>
-    router.push(`/servers/${params?.serverId}/conversations/${member.id}`);
+    router.push(`/conversations/${member.userID}`);
 
   return (
     <button
@@ -39,7 +45,7 @@ export const ServerMember = ({ member, server }: ServerMemberProps) => {
       )}
     >
       <UserAvatar
-        src={member.profile?.imageUrl}
+        src={user?.imageUrl || DEFAULT_AVATAR_URL}
         className="h-8 w-8 md:h-8 md:w-8"
       />
       <p
@@ -49,7 +55,7 @@ export const ServerMember = ({ member, server }: ServerMemberProps) => {
             "text-primary dark:text-zinc-200 dark:group-hover:text-white"
         )}
       >
-        {member.profile?.name}
+        {user?.name}
       </p>
       {icon}
     </button>

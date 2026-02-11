@@ -6,21 +6,18 @@ import { format } from "date-fns";
 
 import { ChatWelcome } from "@/components/chat/chat-welcome";
 import { ChatItem } from "@/components/chat/chat-item";
-import { useChatQuery } from "@/hooks/use-chat-query";
-import { useChatSocket } from "@/hooks/use-chat-socket";
-import { useChatScroll } from "@/hooks/use-chat-scroll";
+import { QueryParams, useChatQuery } from "@/hooks/use-chat-query";
 import { useChatStore } from "@/stores/chatStore";
 import ScrollToBottom, { useScrollToBottom, useSticky } from 'react-scroll-to-bottom';
+import { useUserStore } from "@/stores/userStore";
 
 interface ChatMessagesProps {
   name: string;
-  member: IMemberUser;
   chatId: string;
   type: "channel" | "conversation";
   view: string;
   apiUrl: string;
-  paramKey: "channelId" | "conversationId";
-  paramValue: string;
+  params: QueryParams;
   socketUrl: string;
   socketQuery: Record<string, string>;
 }
@@ -30,42 +27,39 @@ const DATE_FORMAT = "d MMM yyyy, HH:mm";
 
 export function ChatMessages({
   name,
-  member,
   chatId,
   type,
   view,
   // to fetch messages
   apiUrl, 
-  paramKey,
-  paramValue,
+  params,
   // For socket
   socketUrl,
   socketQuery,
 }: ChatMessagesProps) {
-  const queryKey = `chat:${chatId}`;  // key for querying data
-  const addKey = `chat:${chatId}:messages`;
-  const updateKey = `chat:${chatId}:messages:update`;
 
   const chatRef = useRef<ElementRef<"div">>(null);
   const bottomRef = useRef<ElementRef<"div">>(null);
 
   // Will add the chatId to it so that will be fine ok
-  const messages = useChatStore((state) => state.messages[view] || []);
+  const messages = useChatStore((state) => 
+    type === "channel" 
+      ? state.channelMessages[view] || []
+      : state.directMessages[view] || []
+  );
 
-  console.log({messages})
+  const users = useUserStore((state)=> state.users)
 
-    // FIXME:
-    // Move chatSocket to the top level of the server, not channel so could subscribe the server
-    // Move to the new server cleanup everything
+  // console.log({messages})
+
   const { fetchNextPage, hasNextPage, isFetchingNextPage, status } =
     // Fetch initial messages
     useChatQuery({
+      type,
       view,
       apiUrl,
-      paramKey,
-      paramValue
+      params
     });
-  useChatSocket({view});
 
   // FIXME: chat scroll will be here
   // useChatScroll({
@@ -87,17 +81,16 @@ export function ChatMessages({
       </div>
     );
 
-    // console.log({data})
-  // TODO: After all retry then show this message
-  // if (status === "error")
-  //   return (
-  //     <div className="flex flex-col flex-1 justify-center items-center">
-  //       <ServerCrash className="h-7 w-7 text-zinc-500 my-4" />
-  //       <p className="text-xs text-zinc-500 dark:text-zinc-400">
-  //         Something went wrong!
-  //       </p>
-  //     </div>
-  //   );
+  // After all retry then show this message
+  if (status === "error")
+    return (
+      <div className="flex flex-col flex-1 justify-center items-center">
+        <ServerCrash className="h-7 w-7 text-zinc-500 my-4" />
+        <p className="text-xs text-zinc-500 dark:text-zinc-400">
+          Something went wrong!
+        </p>
+      </div>
+    );
 
   function ScrollButton() {
   const scrollToBottom = useScrollToBottom();
@@ -123,11 +116,11 @@ export function ChatMessages({
       ref={chatRef}
     >
       {!hasNextPage && <div className="flex-1" />}
-      <ScrollToBottom 
+      {/* <ScrollToBottom 
         className="h-full" 
         followButtonClassName="hidden"
         initialScrollBehavior="auto"
-      >
+      > */}
       {!hasNextPage && <ChatWelcome name={name} type={type} />}
       {hasNextPage && (
         <div className="flex justify-center">
@@ -145,15 +138,16 @@ export function ChatMessages({
       )}
       <div className="flex flex-col-reverse mt-auto">
         {/* TODO: use the virtualization */}
-        {messages?.map((message) => (
+        {messages?.map((message) => {
+          let author:IUser | null = users[message.userID] || null
+          return (
               <ChatItem
                 key={message.id}
-                currentMember={member}
-                author={message.userID}
+                author={author}
                 id={message.id}
                 content={message.content}
-                fileUrl={""}
-                deleted={message.deleted}
+                fileUrl={message.fileUrl}
+                deleted={message?.deleted === true}
                 timestamp={format(
                   new Date(message.createdAt),
                   DATE_FORMAT
@@ -161,11 +155,12 @@ export function ChatMessages({
                 isUpdated={Boolean(message?.editedAt)}
                 socketQuery={socketQuery}
                 socketUrl={socketUrl}
+                type={type}
               />
-        ))}
+        )})}
         </div>
-        <ScrollButton />
-      </ScrollToBottom>
+        {/* <ScrollButton /> */}
+      {/* </ScrollToBottom> */}
       <div ref={bottomRef} />
     </div>
   );

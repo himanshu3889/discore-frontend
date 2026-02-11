@@ -7,27 +7,25 @@ import { SocketIndicatior } from "@/components/socket-indicatior";
 import { ChatVideoButton } from "@/components/chat/chat-video-button";
 
 interface ChatHeaderProps {
-  serverId: string;
-  name: string;
-  type: "channel" | "conversation";
-  imageUrl?: string;
+  name: string;  // chat header name
+  serverId?: string; // for server messaging
+  dmUser?: IUser;  // for dm messaging
 }
 
 export function ChatHeader({
   name,
   serverId,
-  type,
-  imageUrl
+  dmUser,
 }: ChatHeaderProps) {
   return (
     <div className="text-md font-semibold px-3 flex items-center h-12 border-neutral-200 dark:border-neutral-800 border-b-2">
-      <MobileToggle serverId={serverId} />
-      {type === "channel" && (
+      {serverId && <MobileToggle serverId={serverId} />}
+      {dmUser && (
         <Hash className="w-5 h-5 text-zinc-500 dark:text-zinc-400 mr-2" />
       )}
-      {type === "conversation" && (
+      {dmUser && (
         <UserAvatar
-          src={imageUrl}
+          src={dmUser.imageUrl}
           className="h-8 w-8 md:h-8 md:w-8 mr-2"
         />
       )}
@@ -35,7 +33,7 @@ export function ChatHeader({
         {name}
       </p>
       <div className="ml-auto flex items-center">
-        {type === "conversation" && <ChatVideoButton />}
+        {dmUser && <ChatVideoButton />}
         <SocketIndicatior />
       </div>
     </div>

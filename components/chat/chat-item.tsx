@@ -30,16 +30,17 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useModal } from "@/hooks/use-modal-store";
+import { useUserStore } from "@/stores/userStore";
 
 interface ChatItemProps {
   id: string;
   content: string;
-  author: string; // TODO: Need to be IUser or IMember
+  author: IUser | null;   // TODO: change to IMemberUser for role of user in the server
   timestamp: string;
-  fileUrl: string | null;
+  fileUrl?: string | null;
   deleted: boolean;
-  currentMember: IMember;
   isUpdated: boolean;
+  type: "channel" | "conversation"
   socketUrl: string;
   socketQuery: Record<string, string>;
 }
@@ -61,9 +62,9 @@ export const ChatItem = memo(function ChatItem({
   timestamp,
   fileUrl,
   deleted,
-  currentMember,
   isUpdated,
   socketUrl,
+  type,
   socketQuery
 }: ChatItemProps) {
   const [isEditing, setIsEditing] = useState(false);
@@ -72,10 +73,14 @@ export const ChatItem = memo(function ChatItem({
   const params = useParams();
   const router = useRouter();
 
-  const onMemberClick = () => {
-    if (author === currentMember.userID) return;
+  const currentUser = useUserStore((state)=> state.currentUser)
 
-    router.push(`/servers/${params?.serverId}/conversations/${author}`);
+
+  const onMemberClick = () => {
+    if (type == "conversation" || (author?.id === currentUser?.id)) return;
+
+    // TODO: Need one to one conversation b/w the users; so generate the conversation b/w users then subscribe the room
+    router.push(`/conversations/${author?.id}`);
   };
 
   useEffect(() => {
@@ -121,10 +126,10 @@ export const ChatItem = memo(function ChatItem({
 
   const fileType = fileUrl?.split(".").pop();
 
-  const isAdmin = currentMember.role === "ADMIN";
-  const isModerator = currentMember.role === "MODERATOR";
-  const isOwner = currentMember.userID === author;
-  const canDeleteMessage = !deleted && (isAdmin || isModerator || isOwner);
+  // const isAdmin = currentMember.role === "ADMIN";
+  // const isModerator = currentMember.role === "MODERATOR";
+  const isOwner = currentUser?.id === author?.id;
+  const canDeleteMessage = !deleted && (isOwner);  // FIXME: for server: isAdmin || isModerator 
   const canEditMessage = !deleted && isOwner && !fileUrl;
   const isPDF = fileType === "pdf" && fileUrl;
   const isImage = !isPDF && fileUrl;
@@ -146,9 +151,11 @@ export const ChatItem = memo(function ChatItem({
                 className="font-semibold text-sm hover:underline cursor-pointer"
               >
                 {/* Author name */}
-                {author} 
+                {author?.name} 
+                {isOwner && <span> (me)</span>}
               </p>
               {/* Member role */}
+              {/* Get the user member information; costly*/}
               {/* <ActionTooltip label={member.role}>
                 {roleIconMap[member.role]}
               </ActionTooltip> */}
@@ -185,7 +192,7 @@ export const ChatItem = memo(function ChatItem({
               </a>
             </div>
           )}
-          {!fileUrl && !isEditing && (
+          {content && !isEditing && (
             <p
               className={cn(
                 "text-sm text-zinc-600 dark:text-zinc-300",

@@ -12,13 +12,6 @@ export async function getUserServer(serverID:string): Promise<{server: IServer|n
 }
 
 
-export async function getUserServerWithChannels(serverID:string): Promise<{server: IServer, channels: IChannel[]}> {
-  const response = await axiosServerApi.get<{server: IServer, channels: IChannel[]}>(
-    `${SERVER_URL}/core/api/servers/${serverID}/user/channels`
-  );
-  
-  return response.data;
-}
 
 export async function createServerInvite(data: {maxUses: number|null}, serverID:string): Promise<{server: IServer}> {
   const response = await axiosServerApi.post(

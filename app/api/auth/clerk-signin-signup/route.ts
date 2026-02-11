@@ -18,7 +18,7 @@ export async function POST(request: NextRequest) {
 
   try {
     const response = await axiosServerApi.post(
-      `${SERVER_URL}/core/api/auth/clerk-signin-signup`,
+      `${SERVER_URL}/api/auth/clerk-signin-signup`,
       { email, imageUrl, name },
       {
         headers: { Authorization: `Clerk ${token}` },

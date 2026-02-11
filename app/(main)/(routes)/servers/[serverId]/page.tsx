@@ -14,30 +14,11 @@ export default async function ServerIdPage({ params }: ServerIdPageProps) {
 
   if (!profile) return redirectToSignIn();
 
-  // TODO: FIX IT
-  const channelId = "2013560678215847936"
-
-  return redirect(`/servers/${params.serverId}/channels/${channelId}`);
   return null
+  
+  // Routing to the first channel will be handle by the server Sidebar
+  // return redirect(`/servers/${params.serverId}/channels/${channelId}`);
 
-  // const server = await db.server.findUnique({
-  //   where: {
-  //     id: params.serverId,
-  //     members: {
-  //       some: {
-  //         profileId: profile.id
-  //       }
-  //     }
-  //   },
-  //   include: {
-  //     channels: {
-  //       where: {
-  //         name: "general"
-  //       },
-  //       orderBy: { createdAt: "asc" }
-  //     }
-  //   }
-  // });
 
   // const initialChannel = server?.channels[0];
 

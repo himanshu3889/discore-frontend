@@ -20,6 +20,7 @@ import { useModal } from "@/hooks/use-modal-store";
 import { EmojiPicker } from "@/components/emoji-picker";
 import { useSocket } from "../providers/socket-provider";
 import { useChatStore } from "@/stores/chatStore";
+import { WebsocketEvents } from "@/lib/constants";
 
 interface ChatInputProps {
   apiUrl: string;
@@ -27,7 +28,7 @@ interface ChatInputProps {
   name: string;
   type: "conversation" | "channel";
   view: string;
-  event: "channel-message" | "direct-message"
+  event: WebsocketEvents
 }
 
 const formSchema = z.object({
@@ -37,6 +38,7 @@ const formSchema = z.object({
 export function ChatInput({ apiUrl, query, name, type, view, event }: ChatInputProps) {
   const { onOpen } = useModal();
   const {sendMessage} = useSocket()
+  
   const addMessage = useChatStore((state) => state.addMessage);
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -49,18 +51,11 @@ export function ChatInput({ apiUrl, query, name, type, view, event }: ChatInputP
   // Submit by websocket
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     try {
-      // const url = qs.stringifyUrl({
-      //   url: apiUrl,
-      //   query
-      // });
-
-      // await axios.post(url, values);
       const data = {...values, ...query}
-      const socketMessage:IWebsocketMessage = {event, view, action: "add", data}
+      const socketMessage:IWebsocketMessage = {event, room:view, data}
       sendMessage(socketMessage)
       // TODO: NEED TO ADD MESSAGE TO ITSELF
       // Also need to send the media so fix it please
-      // addMessage(view, )
 
       form.reset();
       // router.refresh();

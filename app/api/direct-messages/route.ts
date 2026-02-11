@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { currentProfile } from "@/lib/current-profile";
 import { db } from "@/lib/db";
+import { getConversationMessages } from "@/services/chat/chat.server";
 
 const MESSAGES_BATCH = 10;
 
@@ -18,41 +19,7 @@ export async function GET(req: Request) {
     if (!conversationId)
       return new NextResponse("Conversation ID Missing", { status: 400 });
 
-    let messages: DirectMessage[] = [];
-
-    if (cursor) {
-      messages = await db.directMessage.findMany({
-        take: MESSAGES_BATCH,
-        skip: 1,
-        cursor: {
-          id: cursor
-        },
-        where: {
-          conversationId
-        },
-        include: {
-          member: {
-            include: {
-              profile: true
-            }
-          }
-        },
-        orderBy: { createdAt: "desc" }
-      });
-    } else {
-      messages = await db.directMessage.findMany({
-        take: MESSAGES_BATCH,
-        where: { conversationId },
-        include: {
-          member: {
-            include: {
-              profile: true
-            }
-          }
-        },
-        orderBy: { createdAt: "desc" }
-      });
-    }
+    const {messages} = await getConversationMessages(conversationId) 
 
     let nextCursor = null;
 

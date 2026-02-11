@@ -5,8 +5,9 @@ import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { NavigationSidebar } from "@/components/navigation/navigation-sidebar";
 import { ServerSidebar } from "@/components/server/server-sidebar";
+import { ConversationsSidebar } from "./conversation/conversations-sidebar";
 
-export function MobileToggle({ serverId }: { serverId: string }) {
+export function MobileToggle({ serverId, dmUser }: { serverId?: string, dmUser?:IUser }) {
   return (
     <Sheet>
       <SheetTrigger asChild>
@@ -18,7 +19,8 @@ export function MobileToggle({ serverId }: { serverId: string }) {
         <div className="w-[72px]">
           <NavigationSidebar />
         </div>
-        <ServerSidebar serverId={serverId} />
+        {serverId && <ServerSidebar serverId={serverId} />}
+        {dmUser && <ConversationsSidebar/>}
       </SheetContent>
     </Sheet>
   );

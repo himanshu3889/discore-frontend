@@ -1,6 +1,6 @@
 interface IWebsocketMessage{
     event: string;  // eg "chat:message"
-    view: string;  // eg "server:serverID"
+    room: string;  // eg "server:serverID"
     action?: "add" | "update"; 
     data?: any;   // eg message data
 }

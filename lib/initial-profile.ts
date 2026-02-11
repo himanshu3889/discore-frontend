@@ -20,7 +20,7 @@ export const initialProfile = async () => {
   try {
     // Call your API route directly (on the same server)
     const response = await axios.post(
-      `${BASE_URL}/core/api/auth/clerk-signin-signup`,
+      `${BASE_URL}/api/auth/clerk-signin-signup`,
       {
         email: user.emailAddresses[0].emailAddress,
         imageUrl: user.imageUrl,

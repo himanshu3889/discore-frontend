@@ -13,13 +13,17 @@ export async function GET(req: Request) {
 
     const cursor = searchParams.get("cursor");
     const channelId = searchParams.get("channelId");
+    const serverId = searchParams.get("serverId");
 
     if (!profile) return new NextResponse("Unauthorized", { status: 401 });
 
     if (!channelId)
       return new NextResponse("Channel ID Missing", { status: 400 });
 
-    const respData = await getChannelMessages(channelId, MESSAGES_BATCH, cursor)
+    if (!serverId)
+      return new NextResponse("Server ID Missing", { status: 400 });
+
+    const respData = await getChannelMessages(channelId,serverId, MESSAGES_BATCH, cursor)
     const {messages} = respData
 
     let nextCursor = null;

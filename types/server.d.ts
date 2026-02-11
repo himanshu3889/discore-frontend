@@ -18,3 +18,10 @@ interface IServerInvite{
     expiredAt?: string;
     createdAt?: string;
 }
+
+
+interface IServerDetailed extends IServer{
+    membership: IMember;
+    members: IMemberUser[];
+    channels: IChannel[];
+}

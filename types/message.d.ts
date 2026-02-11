@@ -5,13 +5,13 @@ interface IChannelMessage {
   userID: string;
   channelID: string;
   serverID: string;
-  deleted: boolean;
   createdAt: string;
   editedAt?: string;
+  deleted?: boolean;
 }
 
 
 interface IChannelMessageDetailed extends IChannelMessage {
-  author: IUser;        // Was optional (?), now required
-  mentions: IUser[];    // Was optional (?), now required  
+  user: IUser;        // Was optional (?), now required
+  // mentions: IUser[];    // Was optional (?), now required  
 }
